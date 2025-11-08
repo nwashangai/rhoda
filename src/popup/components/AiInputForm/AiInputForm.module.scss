@@ -1,0 +1,39 @@
+.formContainer {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+}
+
+.textInput {
+  flex-grow: 1;
+  padding: 8px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  font-size: 14px; /* Added for better readability */
+}
+
+.textInput:focus {
+  outline: none;
+  border-color: #007bff; /* Highlight on focus */
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+}
+
+.sendButton {
+  padding: 8px 12px;
+  border-radius: 4px;
+  border: none;
+  background-color: #007bff;
+  color: white;
+  cursor: pointer;
+  font-size: 14px; /* Added for better readability */
+  transition: background-color 0.2s ease; /* Smooth transition */
+}
+
+.sendButton:hover:not(:disabled) {
+  background-color: #0056b3;
+}
+
+.sendButton:disabled {
+  background-color: #aaa;
+  cursor: not-allowed;
+}

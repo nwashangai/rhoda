@@ -1,0 +1,40 @@
+.appContainer {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1; /* Allow container to grow and fill space */
+  border: 1px solid #e0e0e0; /* Subtle border */
+  border-radius: 8px;
+  overflow: hidden; /* Hide overflow for rounded corners */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); /* Soft shadow */
+  width: 400px; // <--- This is where the 400px width belongs
+  height: 100%;
+  font-family: Arial, sans-serif; /* Font family from inline style */
+}
+
+.appHeader {
+  text-align: center;
+  font-size: 1.5em;
+  padding: 12px 15px; // Adjusted from 10px to match popup.css
+  margin: 0;
+  background-color: #f0f4f8; // Light blue-grey header (from popup.css)
+  color: #333;
+  border-bottom: 1px solid #e0e0e0; // From popup.css
+}
+
+.clearHistoryButton {
+  width: calc(100% - 20px); // Adjusted from calc(100% - 30px) to match inline
+  margin: 0 10px 10px 10px; // Adjusted from 10px 15px to match inline
+  padding: 8px;
+  border-radius: 4px; // Adjusted from 5px to match inline
+  border: 1px solid #dc3545;
+  background-color: #dc3545;
+  color: white;
+  cursor: pointer;
+  font-size: 0.95em; // From popup.css
+  transition: background-color 0.2s ease-in-out, border-color 0.2s ease-in-out;
+
+  &:hover {
+    background-color: #c82333;
+    border-color: #bd2130;
+  }
+}
