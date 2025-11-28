@@ -93,3 +93,148 @@
   font-size: 0.75em;
   text-align: right;
 }
+
+.actionStatus {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background-color: #e3f2fd;
+  border: 1px solid #90caf9;
+  border-radius: 6px;
+  font-size: 0.85em;
+  color: #1565c0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  span:not(.loadingSpinner) {
+    font-weight: 500;
+  }
+}
+
+.reasoningSection {
+  margin-top: 8px;
+  font-size: 0.85em;
+  color: #666;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+
+  em {
+    line-height: 1.4;
+  }
+}
+
+.loadingSpinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #e3f2fd;
+  border-top: 2px solid #1565c0;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Animated reasoning indicator styles */
+.reasoningIndicator {
+  margin: 20px 0;
+  padding: 16px;
+  background: linear-gradient(135deg, #f3e5f5, #e8f5e9);
+  border: 1px solid #ce93d8;
+  border-radius: 12px;
+  animation: reasoningPulse 2s ease-in-out infinite;
+  box-shadow: 0 4px 12px rgba(156, 39, 176, 0.15);
+}
+
+.reasoningContent {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.thinkingSpinner {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border: 3px solid #e1bee7;
+  border-top: 3px solid #9c27b0;
+  border-radius: 50%;
+  animation: spin 1.2s linear infinite;
+  flex-shrink: 0;
+}
+
+.reasoningText {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reasoningLabel {
+  font-weight: 600;
+  color: #7b1fa2;
+  font-size: 0.95em;
+}
+
+.thinkingDots {
+  display: flex;
+  gap: 2px;
+  
+  span {
+    animation: thinkingDot 1.4s ease-in-out infinite both;
+    font-weight: bold;
+    color: #9c27b0;
+    font-size: 1.2em;
+    
+    &:nth-child(1) {
+      animation-delay: -0.32s;
+    }
+    
+    &:nth-child(2) {
+      animation-delay: -0.16s;
+    }
+    
+    &:nth-child(3) {
+      animation-delay: 0s;
+    }
+  }
+}
+
+.reasoningSubtext {
+  font-size: 0.8em;
+  color: #7b1fa2;
+  font-style: italic;
+  opacity: 0.8;
+  margin-left: 36px; /* Align with the text after the spinner */
+}
+
+@keyframes reasoningPulse {
+  0%, 100% {
+    box-shadow: 0 4px 12px rgba(156, 39, 176, 0.15);
+    border-color: #ce93d8;
+  }
+  50% {
+    box-shadow: 0 6px 20px rgba(156, 39, 176, 0.25);
+    border-color: #ba68c8;
+  }
+}
+
+@keyframes thinkingDot {
+  0%, 80%, 100% {
+    transform: scale(0);
+    opacity: 0.5;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

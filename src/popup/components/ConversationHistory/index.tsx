@@ -8,6 +8,7 @@ import * as styles from "./ConversationHistory.module.scss";
 
 interface ConversationHistoryProps {
   history: Prompt[];
+  isLoading?: boolean;
 }
 
 // Class mapping for prompt types
@@ -26,6 +27,14 @@ const senderClasses = {
   [PromptType.AI_Action]: styles.ai,
 };
 
+// Sender name mapping
+const senderNames = {
+  [PromptType.User]: "You",
+  [PromptType.AI_Text]: "Rhoda (AI agent)",
+  [PromptType.AI_Action]: "Rhoda (AI agent)",
+  [PromptType.AI_Error]: "Rhoda (AI agent)",
+};
+
 // Status suffix mapping
 const statusSuffixes: Record<PromptStatus, string> = {
   [PromptStatus.Pending]: " (Pending)",
@@ -33,8 +42,55 @@ const statusSuffixes: Record<PromptStatus, string> = {
   [PromptStatus.Success]: "",
 };
 
+// Helper function to render action status
+const renderActionStatus = (prompt: Prompt) => {
+  if (prompt.type !== PromptType.AI_Action) return null;
+
+  const isCompleted = prompt.status === PromptStatus.Success;
+  const isPending = prompt.status === PromptStatus.Pending;
+
+  if (isPending) {
+    return (
+      <div className={styles.actionStatus}>
+        <span className={styles.loadingSpinner}></span>
+        <span>
+          Action started ({prompt.meta?.actionType || "processing"})... ✓
+        </span>
+      </div>
+    );
+  }
+
+  if (isCompleted) {
+    const stepCount = prompt.meta?.stepCount || 1;
+    return (
+      <div className={styles.actionStatus}>
+        <span>
+          Completed ({stepCount} {stepCount === 1 ? "step" : "steps"}) ✓
+        </span>
+      </div>
+    );
+  }
+
+  return null;
+};
+
+// Helper function to render reasoning
+const renderReasoning = (prompt: Prompt) => {
+  if (!prompt.meta?.reasoning) return null;
+
+  const isPending = prompt.status === PromptStatus.Pending;
+
+  return (
+    <div className={styles.reasoningSection}>
+      {isPending && <span className={styles.loadingSpinner}></span>}
+      <em>Reasoning: {prompt.meta.reasoning}</em>
+    </div>
+  );
+};
+
 export const ConversationHistory: React.FC<ConversationHistoryProps> = ({
   history,
+  isLoading = false,
 }) => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const scrollToBottom = () => {
@@ -66,29 +122,30 @@ export const ConversationHistory: React.FC<ConversationHistoryProps> = ({
                 .join(" ")}
             >
               <strong className={[styles.promptSender, senderClass].join(" ")}>
-                {prompt.type === PromptType.User ? "You" : "Rhoda (AI agent)"}
+                {senderNames[prompt.type]}
                 {statusSuffixes[prompt.status]}:
               </strong>
               <p className={styles.promptText}>{prompt.text}</p>
+
+              {/* Action status for AI actions */}
+              {renderActionStatus(prompt)}
+
+              {/* Reasoning section */}
+              {renderReasoning(prompt)}
+
+              {/* Additional meta info for non-action prompts */}
               {prompt.meta &&
-                (prompt.meta.reasoning || prompt.meta.actionType) && (
+                prompt.type !== PromptType.AI_Action &&
+                prompt.meta.actionType && (
                   <p className={styles.promptMeta}>
-                    {prompt.meta.reasoning && (
-                      <em>Reasoning: {prompt.meta.reasoning}</em>
+                    <em>Action Type: {prompt.meta.actionType}</em>
+                    {prompt.meta.selector && (
+                      <span>
+                        , Selector: <code>{prompt.meta.selector}</code>
+                      </span>
                     )}
-                    {prompt.meta.actionType && (
-                      <>
-                        <br />
-                        <em>Action Type: {prompt.meta.actionType}</em>
-                        {prompt.meta.selector && (
-                          <span>
-                            , Selector: <code>{prompt.meta.selector}</code>
-                          </span>
-                        )}
-                        {prompt.meta.value && (
-                          <span>, Value: "{prompt.meta.value}"</span>
-                        )}
-                      </>
+                    {prompt.meta.value && (
+                      <span>, Value: "{prompt.meta.value}"</span>
                     )}
                   </p>
                 )}
@@ -99,6 +156,27 @@ export const ConversationHistory: React.FC<ConversationHistoryProps> = ({
           );
         })
       )}
+      
+      {/* Animated reasoning/loading indicator when processing */}
+      {isLoading && (
+        <div className={styles.reasoningIndicator}>
+          <div className={styles.reasoningContent}>
+            <div className={styles.thinkingSpinner}></div>
+            <div className={styles.reasoningText}>
+              <span className={styles.reasoningLabel}>AI is thinking</span>
+              <div className={styles.thinkingDots}>
+                <span>.</span>
+                <span>.</span>
+                <span>.</span>
+              </div>
+            </div>
+          </div>
+          <div className={styles.reasoningSubtext}>
+            Analyzing page context and determining the best action...
+          </div>
+        </div>
+      )}
+      
       <div ref={messagesEndRef} /> {/* Element to scroll to */}
     </div>
   );

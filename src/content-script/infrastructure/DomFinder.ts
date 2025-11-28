@@ -31,10 +31,20 @@ export class DomFinder {
    */
   static findAllInteractiveElements(): HTMLElement[] {
     const interactiveSelectors =
-      'a, button, input:not([type="hidden"]), select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])';
+      'a, button, input:not([type="hidden"]), select, textarea, [role="button"], [tabindex]:not([tabindex="-1"]), [onclick], label[for]';
     return Array.from(
       document.querySelectorAll(interactiveSelectors)
     ) as HTMLElement[];
+  }
+
+  /**
+   * Finds all file input elements specifically.
+   * @returns An array of file input HTMLElements.
+   */
+  static findAllFileInputs(): HTMLInputElement[] {
+    return Array.from(
+      document.querySelectorAll('input[type="file"]')
+    ) as HTMLInputElement[];
   }
 
   /**

@@ -16,6 +16,7 @@ export interface PromptMeta {
   selector?: string;
   value?: string;
   reasoning?: string;
+  stepCount?: number; // Number of steps taken for completed actions
   // Any other relevant data for the AI's response
 }
 

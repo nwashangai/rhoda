@@ -11,6 +11,8 @@
     "build": "webpack --mode production"
   },
   "dependencies": {
+    "@huggingface/transformers": "^3.7.6",
+    "@mozilla/readability": "^0.6.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "typescript": "^5.9.3"

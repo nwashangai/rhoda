@@ -121,52 +121,88 @@ class BackgroundServiceWorker {
       Logger.debug(`Resolved Current Tab ID for messaging: ${currentTabId}`);
 
       if (currentTabId) {
-        Logger.debug(
-          `Attempting to send GET_PAGE_CONTEXT message to content script in tab ID: ${currentTabId}`
-        );
+        Logger.debug(`Attempting to send GET_PAGE_CONTEXT message to content script in tab ID: ${currentTabId}`);
+        
         try {
-          // Send message to content script and await response
+          // First, try to inject content script if it's not already running
+          await this.ensureContentScriptInjected(currentTabId);
+          
+          // Then send message to content script and await response
           const contextResponse = await chrome.tabs.sendMessage(currentTabId, {
             type: MessageType.GET_PAGE_CONTEXT,
             payload: {},
           });
-          Logger.debug(
-            `Response from content script for GET_PAGE_CONTEXT:`,
-            contextResponse
-          );
+          Logger.debug(`Response from content script for GET_PAGE_CONTEXT:`, contextResponse);
 
           if (
             contextResponse?.status === "success" &&
             contextResponse.payload?.context
           ) {
             pageContext = contextResponse.payload.context;
-            Logger.debug(
-              "Received page context:",
-              pageContext.substring(0, 200) + "..."
-            ); // Log a snippet
+            Logger.debug("Received page context:", pageContext.substring(0, 200) + "..."); 
+            
+            // Parse and log context summary for debugging
+            try {
+              const parsedContext = JSON.parse(pageContext);
+              Logger.info("Page context summary:", {
+                url: parsedContext.url,
+                title: parsedContext.title,
+                allInteractiveElements: parsedContext.allInteractiveElements?.length || 0,
+                fileInputs: parsedContext.allInteractiveElements?.filter((el: any) => el.attributes?.type === 'file').length || 0,
+                forms: parsedContext.forms?.length || 0,
+                contextLength: pageContext.length,
+                error: parsedContext.error || 'none'
+              });
+              
+              // Log file inputs specifically for debugging
+              const fileInputs = parsedContext.allInteractiveElements?.filter((el: any) => 
+                el.attributes?.type === 'file' || 
+                el.tag === 'input' && el.attributes?.type === 'file' ||
+                el.text?.toLowerCase().includes('file') ||
+                el.text?.toLowerCase().includes('browse') ||
+                el.text?.toLowerCase().includes('upload')
+              );
+              
+              if (fileInputs && fileInputs.length > 0) {
+                Logger.info("File inputs found:", fileInputs.map((el: any) => ({
+                  tag: el.tag,
+                  type: el.attributes?.type,
+                  text: el.text,
+                  selector: el.selector,
+                  accept: el.attributes?.accept,
+                  multiple: el.attributes?.multiple
+                })));
+              } else {
+                Logger.warn("NO FILE INPUTS FOUND - checking for upload elements:", {
+                  uploadElements: parsedContext.allInteractiveElements?.filter((el: any) => 
+                    el.text?.toLowerCase().includes('upload') ||
+                    el.text?.toLowerCase().includes('file') ||
+                    el.text?.toLowerCase().includes('browse') ||
+                    el.attributes?.class?.includes('upload') ||
+                    el.attributes?.class?.includes('file')
+                  ).length || 0
+                });
+              }
+            } catch (parseError) {
+              Logger.warn("Could not parse context JSON for summary:", parseError);
+            }
           } else {
-            Logger.warn(
-              "Could not get page context from content script. Proceeding with empty context.",
-              contextResponse
-            );
+            Logger.warn("Could not get page context from content script. Response:", contextResponse);
           }
         } catch (sendMessageError: any) {
-          Logger.error(
-            `Error sending GET_PAGE_CONTEXT message to content script (Tab ID: ${currentTabId}):`,
-            sendMessageError
-          );
-          Logger.warn(
-            "Assuming content script is not running or not responsive in the target tab. Proceeding with empty context for LLM."
-          );
+          Logger.error(`Error sending GET_PAGE_CONTEXT message to content script (Tab ID: ${currentTabId}):`, sendMessageError);
+          Logger.warn("Assuming content script is not running or not responsive in the target tab. Proceeding with empty context for LLM.");
           // The LLM will still get an empty context and will respond accordingly.
         }
       } else {
-        Logger.warn(
-          "No valid active tab ID could be resolved for sending messages to content script. Proceeding with empty context for LLM."
-        );
+        Logger.warn("No valid active tab ID could be resolved for sending messages to content script. Proceeding with empty context for LLM.");
       }
 
       // --- LLM Processing ---
+      Logger.info(`Sending context to LLM (${pageContext.length} characters)`);
+      Logger.debug("=== FULL CONTEXT BEING SENT TO LLM ===");
+      Logger.debug(pageContext.substring(0, 2000) + (pageContext.length > 2000 ? "... [TRUNCATED]" : ""));
+      
       const llmResponse: LLMResponse = await this.llmGateway.getLLMResponse(
         userPrompt,
         pageContext
@@ -309,6 +345,46 @@ class BackgroundServiceWorker {
         reasoning: finalResponseReasoning,
         actionData: finalActionDataPayload,
       });
+    }
+  }
+
+  /**
+   * Ensures content script is injected into the specified tab
+   * Uses programmatic injection as a fallback if manifest injection failed
+   */
+  private async ensureContentScriptInjected(tabId: number): Promise<void> {
+    try {
+      Logger.debug(`Ensuring content script is injected in tab ${tabId}`);
+      
+      // Try to ping the content script first
+      const testMessage = await chrome.tabs.sendMessage(tabId, {
+        type: 'PING',
+        payload: {}
+      });
+      
+      if (testMessage) {
+        Logger.debug("Content script already running in tab");
+        return;
+      }
+    } catch (error) {
+      Logger.debug("Content script not running, attempting injection...");
+      
+      try {
+        // Programmatically inject the content script
+        await chrome.scripting.executeScript({
+          target: { tabId: tabId },
+          files: ['contentScript.js']
+        });
+        
+        Logger.info(`Successfully injected content script into tab ${tabId}`);
+        
+        // Wait a moment for the script to initialize
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
+      } catch (injectionError: any) {
+        Logger.error(`Failed to inject content script into tab ${tabId}:`, injectionError);
+        throw injectionError;
+      }
     }
   }
 }

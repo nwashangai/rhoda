@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Upload Test Page - Rhoda Extension</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            line-height: 1.6;
+            background: #f8f9fa;
+        }
+        .header {
+            text-align: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .form-container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            margin: 20px 0;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: 1px solid #e9ecef;
+        }
+        .file-input-group {
+            margin: 20px 0;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #495057;
+        }
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #007bff;
+            border-radius: 8px;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        input[type="file"]:hover {
+            border-color: #0056b3;
+            background: #e6f3ff;
+        }
+        .upload-btn {
+            background: linear-gradient(135deg, #28a745, #20c997);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(40, 167, 69, 0.2);
+        }
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(40, 167, 69, 0.3);
+        }
+        .info-section {
+            background: linear-gradient(135deg, #ffeaa7, #fab1a0);
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border-left: 4px solid #fdcb6e;
+        }
+        .test-instructions {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #90caf9;
+            margin-bottom: 20px;
+        }
+        .test-instructions h3 {
+            color: #1565c0;
+            margin-top: 0;
+        }
+        .test-instructions ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+        .test-instructions li {
+            margin: 8px 0;
+            color: #1976d2;
+        }
+        footer {
+            text-align: center;
+            color: #6c757d;
+            margin-top: 40px;
+            padding: 20px;
+            border-top: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 Rhoda Extension Test Page</h1>
+        <p>Test page for file upload functionality and animated reasoning indicator</p>
+    </div>
+    
+    <div class="test-instructions">
+        <h3>🧪 Testing Instructions</h3>
+        <ul>
+            <li><strong>Load the Rhoda extension</strong> in Chrome</li>
+            <li><strong>Open the extension popup</strong> and try the prompt: <em>"Add any image from my computer to the file input"</em></li>
+            <li><strong>Watch for the animated reasoning indicator</strong> at the bottom of the conversation while the AI processes</li>
+            <li><strong>Observe the clean page context</strong> provided by Readability integration</li>
+        </ul>
+    </div>
+    
+    <div class="form-container">
+        <h2>📁 File Upload Form</h2>
+        <form>
+            <div class="file-input-group">
+                <label for="profile-image">🖼️ Profile Image:</label>
+                <input type="file" id="profile-image" name="profile-image" accept="image/*" title="Choose your profile image">
+            </div>
+            
+            <div class="file-input-group">
+                <label for="document">📄 Document Upload:</label>
+                <input type="file" id="document" name="document" accept=".pdf,.doc,.docx,.txt" title="Upload a document">
+            </div>
+            
+            <div class="file-input-group">
+                <label for="multiple-files">📎 Multiple Files:</label>
+                <input type="file" id="multiple-files" name="multiple-files" multiple title="Select multiple files">
+            </div>
+            
+            <div class="file-input-group">
+                <label for="avatar-upload">👤 Avatar:</label>
+                <input type="file" id="avatar-upload" name="avatar" accept="image/jpeg,image/png,image/gif" title="Upload your avatar">
+            </div>
+            
+            <button type="submit" class="upload-btn">📤 Submit All Files</button>
+        </form>
+    </div>
+    
+    <div class="info-section">
+        <h2>🔍 What Rhoda Should Detect</h2>
+        <ul>
+            <li><strong>Interactive Elements:</strong> 4 file input fields with clear labels</li>
+            <li><strong>Clean Content:</strong> Structured form data without design noise</li>
+            <li><strong>Context Understanding:</strong> File upload purpose and accepted formats</li>
+            <li><strong>Proper Actions:</strong> Click events on the appropriate file input</li>
+        </ul>
+    </div>
+    
+    <div class="form-container">
+        <h2>🎯 Additional Test Elements</h2>
+        <p>This section tests how well the Readability processor filters content and focuses on interactive elements.</p>
+        
+        <div style="margin: 20px 0;">
+            <label for="text-input">Regular Text Input (should be detected):</label>
+            <input type="text" id="text-input" placeholder="This is a text input" style="padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; margin-top: 5px;">
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <label for="email-input">Email Input:</label>
+            <input type="email" id="email-input" placeholder="email@example.com" style="padding: 8px; border: 1px solid #ccc; border-radius: 4px; width: 100%; margin-top: 5px;">
+        </div>
+        
+        <div style="margin: 20px 0;">
+            <button type="button" onclick="alert('Button clicked!')" style="padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Test Button</button>
+        </div>
+    </div>
+    
+    <footer>
+        <p>© 2024 Rhoda Extension Test Suite - Built for testing file upload detection and animated UI feedback</p>
+    </footer>
+</body>
+</html>

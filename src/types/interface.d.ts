@@ -11,21 +11,116 @@ declare var process: {
 };
 
 export interface EnhancedPageContext {
+  // Basic page information
   url: string;
   title: string;
-  bodyTextSummary: string; // A summary of the main body text
-  interactiveElements: Array<{
+  metaDescription: string;
+  metaKeywords: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  canonicalUrl?: string;
+
+  // Complete content for LLM reasoning
+  fullPageText: string;
+  mainContent: string;
+  cleanHeadings: string[];
+  meaningfulParagraphs: string[];
+  importantLinks: Array<{ text: string; href: string; }>;
+  structuredLists: string[];
+
+  // All interactive elements with full context
+  allInteractiveElements: Array<{
     tag: string;
     text: string;
-    selector: string; // A CSS selector to uniquely identify it
-    ariaLabel?: string;
-    role?: string;
+    fullText: string;
+    selector: string;
+    attributes: Record<string, string>;
     isVisible: boolean;
+    isEnabled: boolean;
+    position: { x: number; y: number; width: number; height: number };
+    parentContext: { tag: string; className: string; id: string } | null;
+    computedStyle: Record<string, string>;
   }>;
+
+  // Structured page elements
   headings: Array<{
-    level: number; // h1, h2, etc.
+    level: number;
     text: string;
     selector: string;
+    position: { x: number; y: number; width: number; height: number };
+    id: string;
+    className: string;
   }>;
-  // Add more structured data as needed, e.g., forms, lists, tables
+
+  forms: Array<{
+    action: string;
+    method: string;
+    enctype: string;
+    selector: string;
+    fieldCount: number;
+    fields: Array<{
+      tag: string;
+      type: string;
+      name: string;
+      id: string;
+      placeholder: string;
+      required: boolean;
+      disabled: boolean;
+      value: string;
+      selector: string;
+      attributes: Record<string, string>;
+    }>;
+    attributes: Record<string, string>;
+  }>;
+
+  // Page structure
+  pageStructure: {
+    doctype: string;
+    htmlLang: string;
+    hasFrames: boolean;
+    frameCount: number;
+    hasIframes: boolean;
+    iframeCount: number;
+    hasDialogs: boolean;
+    hasTooltips: boolean;
+  };
+
+  // Current page state
+  pageState: {
+    readyState: string;
+    visibilityState: string;
+    hasFocus: boolean;
+    activeElement: string;
+    activeElementSelector: string;
+    scrollPosition: {
+      x: number;
+      y: number;
+      maxX: number;
+      maxY: number;
+    };
+  };
+
+  // Environment information
+  viewport: {
+    width: number;
+    height: number;
+    scrollTop: number;
+    scrollLeft: number;
+    devicePixelRatio: number;
+  };
+  userAgent: string;
+  timestamp: number;
+
+  // Summary for debugging
+  summary: {
+    interactiveElementCount: number;
+    fileInputCount: number;
+    buttonCount: number;
+    linkCount: number;
+    formCount: number;
+    headingCount: number;
+    contentLength: number;
+  };
+
+  error?: string;
 }

@@ -2,8 +2,8 @@ import { IWebPageInteractor } from "~/content-script/domain/interfaces/IWebPageI
 import { WebAction } from "~/content-script/domain/entities/WebAction";
 import { DomFinder } from "~/content-script/infrastructure/DomFinder";
 import { DomManipulator } from "~/content-script/infrastructure/DomManipulator";
+import { ReadabilityPageProcessor } from "~/content-script/infrastructure/ReadabilityPageProcessor";
 import { Logger } from "~/shared/utils/logger";
-import { EnhancedPageContext } from "~/types/interface";
 import { ActionResult } from "~/content-script/domain/interfaces/IActionResult";
 import { IWebPageAdapter } from "~/content-script/domain/interfaces/IWebPageAdapter";
 import { GoogleDocsAdapter } from "~/content-script/adapters/GoogleDocsAdapter";
@@ -11,7 +11,7 @@ import { ConfluenceAdapter } from "~/content-script/adapters/ConfluenceAdapter";
 
 /**
  * Orchestrates web page interactions using DOM utilities.
- * Implements IWebPageInteractor for generic page actions.
+ * Uses Readability for clean page content extraction and analysis.
  */
 export class WebPageInteractionService implements IWebPageInteractor {
   private adapters: IWebPageAdapter[];
@@ -20,15 +20,12 @@ export class WebPageInteractionService implements IWebPageInteractor {
     this.adapters = [
       new GoogleDocsAdapter(),
       new ConfluenceAdapter(),
-      // Add other specific adapters here
     ];
   }
 
   /**
-   * Performs a generic web action on the page.
-   * This will be the fallback if no specific adapter handles the action.
-   * @param action The WebAction to perform.
-   * @returns A string message or extracted content if applicable.
+   * Performs a web action on the page based on LLM instructions.
+   * Uses generic DOM manipulation - no specific logic handling.
    */
   public async performAction(action: WebAction): Promise<ActionResult> {
     Logger.info(`Performing action: ${action.type}`, action);
@@ -47,7 +44,6 @@ export class WebPageInteractionService implements IWebPageInteractor {
       ) {
         return adapterResult;
       } else if (adapterResult) {
-        // If adapter returns a simple string, wrap it in an ActionResult
         return { success: true, message: String(adapterResult) };
       }
     }
@@ -133,14 +129,13 @@ export class WebPageInteractionService implements IWebPageInteractor {
               success: true,
               message: "Text extracted.",
               extractedText: extractedText,
-            }; // <--- NOW RETURNS AN ActionResult
+            };
           }
           return {
             success: false,
             message: "No element specified for extract action.",
           };
 
-        // Add other actions like 'navigate', 'edit' here
         case "navigate":
           if (action.value) {
             window.location.href = action.value;
@@ -167,81 +162,60 @@ export class WebPageInteractionService implements IWebPageInteractor {
   }
 
   /**
-   * Gathers detailed context about the current web page.
-   * @returns A structured object containing page information.
+   * Gathers comprehensive page context using Readability for clean content extraction.
+   * Provides structured, meaningful information for LLM reasoning.
    */
   async getPageContext(): Promise<string> {
-    // Returns stringified JSON
     try {
-      const url = window.location.href;
-      const title = document.title;
-
-      const bodyTextElement =
-        document.querySelector("body") || document.documentElement;
-      const bodyTextSummary = bodyTextElement
-        ? bodyTextElement.innerText.slice(0, 1000)
-        : ""; // Limit for context window
-
-      const interactiveElements: EnhancedPageContext["interactiveElements"] =
-        [];
-      const headings: EnhancedPageContext["headings"] = [];
-
-      // Collect interactive elements using DomFinder and DomManipulator
-      DomFinder.findAllInteractiveElements().forEach((el, index) => {
-        const element = el as HTMLElement;
-        // DomFinder.isVisible can check visibility
-        if (DomFinder.isVisible(element)) {
-          const tag = element.tagName.toLowerCase();
-          const text = (
-            element.innerText ||
-            element.getAttribute("placeholder") ||
-            element.getAttribute("value") ||
-            element.getAttribute("aria-label") ||
-            ""
-          ).trim();
-          const selector = DomFinder.generateUniqueSelector(element); // Assuming DomFinder has this utility
-
-          interactiveElements.push({
-            tag,
-            text: text.length > 100 ? text.slice(0, 100) + "..." : text, // Truncate long text
-            selector,
-            ariaLabel: element.getAttribute("aria-label") || undefined,
-            role: element.getAttribute("role") || undefined,
-            isVisible: true,
-          });
-        }
+      Logger.info("Gathering page context using Readability processor...");
+      
+      // Use Readability to process the page
+      const processedContext = ReadabilityPageProcessor.processPage();
+      
+      Logger.info("Readability processing completed:", {
+        readableTitle: processedContext.readableContent?.title,
+        readableLength: processedContext.readableContent?.textContent?.length,
+        interactiveElements: processedContext.interactiveElements.length,
+        forms: processedContext.forms.length,
+        fileInputs: processedContext.interactiveElements.filter(el => el.type === 'file').length
       });
-
-      // Collect headings using DomFinder
-      DomFinder.findAllHeadings().forEach((el) => {
-        // No need for index if selector generation is robust
-        const element = el as HTMLElement;
-        headings.push({
-          level: parseInt(element.tagName[1], 10),
-          text: element.innerText.trim(),
-          selector: DomFinder.generateUniqueSelector(element),
-        });
-      });
-
-      const enhancedContext: EnhancedPageContext = {
-        url,
-        title,
-        bodyTextSummary,
-        interactiveElements,
-        headings,
-      };
-
-      return JSON.stringify(enhancedContext, null, 2);
+      
+      // Convert to JSON for LLM consumption
+      const contextJson = JSON.stringify(processedContext, null, 2);
+      
+      Logger.debug(`Generated clean context: ${contextJson.length} characters`);
+      
+      return contextJson;
+      
     } catch (error) {
-      Logger.error(
-        "Error getting page context in WebPageInteractionService:",
-        error
-      );
-      throw new Error(
-        `Failed to get page context: ${
-          error instanceof Error ? error.message : String(error)
-        }`
-      );
+      Logger.error("Error processing page with Readability:", error);
+      
+      // Fallback to basic context if Readability fails
+      const fallbackContext = {
+        url: window.location.href,
+        originalTitle: document.title,
+        metaDescription: document.querySelector('meta[name="description"]')?.getAttribute('content') || '',
+        readableContent: null,
+        interactiveElements: [],
+        forms: [],
+        headings: [],
+        viewport: {
+          width: window.innerWidth,
+          height: window.innerHeight,
+          scrollTop: window.scrollY,
+          scrollLeft: window.scrollX,
+        },
+        processingInfo: {
+          originalContentLength: document.body?.innerText?.length || 0,
+          readableContentLength: 0,
+          interactiveElementsCount: 0,
+          formsCount: 0,
+          timestamp: Date.now()
+        },
+        error: error instanceof Error ? error.message : String(error)
+      };
+      
+      return JSON.stringify(fallbackContext, null, 2);
     }
   }
 }

@@ -104,49 +104,69 @@ export class HuggingFaceLLMGateway implements ILLMGateway {
     userPrompt: string,
     pageContext: string
   ): string {
-    // This prompt is designed to instruct the LLM to output a specific JSON format.
-    // It's a form of "few-shot" or "instruction tuning" for structured output.
     return `
-            You are an AI assistant for a Chrome extension designed to interact with web pages. Your task is to
-            interpret a user's instruction given the current web page context and decide whether to
-            perform a web action (like clicking, typing, navigating, or editing) or provide a textual response.
+You are an AI assistant for a Chrome extension that helps users interact with web pages.
 
-            Here is the current web page context (partial view of body text, title, and URL):
-            \`\`\`
-            ${pageContext}
-            \`\`\`
+COMPLETE WEB PAGE CONTEXT:
+The following JSON contains comprehensive information about the current page state.
+Use this data to understand what's available and make informed decisions about how to fulfill the user's request.
 
-            The user's instruction is: "${userPrompt}"
+\`\`\`json
+${pageContext}
+\`\`\`
 
-            Based on the instruction and context, you MUST respond with a single JSON object.
-            Your response should strictly adhere to one of the following two JSON formats.
-            If you decide to perform a web action, use this format:
-            \`\`\`json
-            {
-              "type": "action",
-              "data": {
-                "actionType": "click" | "type" | "navigate" | "edit" | "scroll",
-                "selector": "CSS_SELECTOR_FOR_THE_ELEMENT",
-                "value": "TEXT_VALUE_IF_TYPING_OR_NAVIGATING_URL_IF_NAVIGATING",
-                "reasoning": "A brief explanation of why this action was chosen."
-              }
-            }
-            \`\`\`
-            If you decide to provide a textual response (e.g., if the user asks a question, no action is appropriate, or you need more information), use this format:
-            \`\`\`json
-            {
-              "type": "text",
-              "data": {
-                "text": "YOUR_TEXT_RESPONSE_TO_THE_USER_HERE",
-                "reasoning": "A brief explanation of why this textual response was chosen."
-              }
-            }
-            \`\`\`
-            Ensure the CSS selector is specific enough to identify a single element if possible.
-            If the user asks to "click the login button", a good selector might be "button#login-btn" or "a[href='/login']".
-            If no specific selector can be inferred, you can use a more general one or indicate a textual response.
-            Your response MUST start with "{" and end with "}".
-            `;
+USER REQUEST: "${userPrompt}"
+
+INSTRUCTIONS:
+1. Analyze the provided page context to understand:
+   - What interactive elements are available (buttons, inputs, links, etc.)
+   - Current page content and structure
+   - Form fields and their current values
+   - Page state and user's current location
+
+2. Based on the context, determine if you should:
+   - Perform an action on the page (click, type, navigate, etc.)
+   - Provide a text response with information or guidance
+
+3. For actions, use EXACT selectors from the page context
+4. Consider the user's intent and choose the most appropriate element/approach
+
+AVAILABLE ACTIONS:
+- "click": Click any element (buttons, links, inputs, etc.)
+- "type": Enter text into input fields or textareas
+- "navigate": Go to a different URL
+- "scroll": Scroll the page up/down
+- "highlight": Highlight an element for user attention
+- "extract": Extract text content from an element
+
+RESPONSE FORMAT:
+Respond with a single JSON object:
+
+FOR ACTIONS:
+\`\`\`json
+{
+  "type": "action",
+  "data": {
+    "actionType": "click" | "type" | "navigate" | "scroll" | "highlight" | "extract",
+    "selector": "EXACT_CSS_SELECTOR_FROM_CONTEXT",
+    "value": "TEXT_VALUE_IF_NEEDED",
+    "reasoning": "Explain your decision based on the page analysis"
+  }
+}
+\`\`\`
+
+FOR TEXT RESPONSES:
+\`\`\`json
+{
+  "type": "text",
+  "data": {
+    "text": "YOUR_RESPONSE_HERE",
+    "reasoning": "Explain why this response addresses the user's request"
+  }
+}
+\`\`\`
+
+Analyze the complete page context and respond appropriately.`;
   }
 
   /**
@@ -170,7 +190,7 @@ export class HuggingFaceLLMGateway implements ILLMGateway {
         if (parsedJson.type === "action" && parsedJson.data) {
           // Validate actionType
           if (
-            !["click", "type", "navigate", "edit", "scroll"].includes(
+            !["click", "type", "navigate", "edit", "scroll", "highlight", "extract"].includes(
               parsedJson.data.actionType as WebActionType
             )
           ) {

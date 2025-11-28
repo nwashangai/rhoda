@@ -22,8 +22,6 @@ export const AiInputForm: React.FC<AiInputFormProps> = ({
     }
   };
 
-  Logger.info("Rendering AiInputForm component", styles);
-
   return (
     <form
       onSubmit={handleSubmit}

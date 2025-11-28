@@ -70,7 +70,7 @@ const App: React.FC = () => {
       >
         Clear History
       </button>
-      <ConversationHistory history={history} />
+      <ConversationHistory history={history} isLoading={isLoading} />
     </div>
   );
 };
